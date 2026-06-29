@@ -1,0 +1,7 @@
+Account Statement
+Date        Value Date  Description                         Debit        Credit       Balance
+01/06/2026  01/06/2026  OPENING BALANCE                                              50,000.00 CR
+02/06/2026  02/06/2026  UPI/COFFEE SHOP                       250.00                   49,750.00 CR
+03/06/2026  03/06/2026  NEFT/SALARY                                         25,000.00 74,750.00 CR
+04/06/2026  04/06/2026  ATM CASH WITHDRAWAL                  5,000.00                   69,750.00 CR
+05/06/2026  05/06/2026  IMPS/REFUND                                         1,200.00 70,950.00 CR
