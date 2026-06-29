@@ -1,0 +1,116 @@
+/**
+ * parser.js — Bank statement parsing logic
+ * Handles date extraction, amount detection, and transaction assembly
+ * from raw text extracted from PDFs or plain text files.
+ */
+
+const Parser = (() => {
+
+  const DATE_PATTERNS = {
+    'DD/MM/YYYY':  /\b(\d{2}\/\d{2}\/\d{4})\b/,
+    'MM/DD/YYYY':  /\b(\d{2}\/\d{2}\/\d{4})\b/,
+    'YYYY-MM-DD':  /\b(\d{4}-\d{2}-\d{2})\b/,
+    'DD-MM-YYYY':  /\b(\d{2}-\d{2}-\d{4})\b/,
+    'DD MMM YYYY': /\b(\d{1,2}\s+(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\s+\d{4})\b/i,
+  };
+
+  /**
+   * Parse raw text into an array of transaction objects.
+   * @param {string} text - Raw text from PDF or file
+   * @param {object} opts - { dateFormat, currency, separator, minCols }
+   * @returns {Array} transactions
+   */
+  function parse(text, opts = {}) {
+    const {
+      dateFormat = 'DD/MM/YYYY',
+      currency   = '₹',
+      minCols    = 3,
+    } = opts;
+
+    const transactions = [];
+    const lines        = text.split('\n');
+    const datePat      = DATE_PATTERNS[dateFormat] || DATE_PATTERNS['DD/MM/YYYY'];
+    const esc          = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const numPat       = new RegExp(`[${esc(currency)}]?[\\d,]+\\.\\d{2}`, 'g');
+
+    let currentDate = null;
+
+    for (const line of lines) {
+      const trimmed = line.trim();
+      if (!trimmed || trimmed.length < 4) continue;
+
+      // Track rolling date
+      const dateMatch = trimmed.match(datePat);
+      if (dateMatch) currentDate = dateMatch[1];
+
+      // Extract all monetary values from the line
+      const numbers = [...trimmed.matchAll(numPat)].map(m =>
+        parseFloat(m[0].replace(/[^\d.]/g, ''))
+      );
+
+      if (numbers.length < minCols - 1) continue;
+      if (!currentDate) continue;
+
+      // Build description by removing date and numbers
+      let description = trimmed
+        .replace(datePat, '')
+        .replace(numPat, '')
+        .replace(/\s{2,}/g, ' ')
+        .trim();
+
+      if (!description || description.length < 2) continue;
+
+      // Last number = balance, second-last = amount (when 2+ numbers present)
+      const balance    = numbers.length > 1 ? numbers[numbers.length - 1] : null;
+      const rawAmount  = numbers.length > 1 ? numbers[numbers.length - 2] : numbers[0];
+
+      // Heuristic: detect credit vs debit from keywords
+      const afterAmount = trimmed.split(String(rawAmount)).pop() || '';
+      const isCr = /\bcr\b|credit|\+/i.test(trimmed);
+      const isDr = /\bdr\b|debit|-/i.test(trimmed);
+
+      let type = 'debit';
+      if (isCr && !isDr) type = 'credit';
+      else if (!isDr && /\bcr\b/i.test(afterAmount)) type = 'credit';
+
+      transactions.push({
+        date:        currentDate,
+        description: description,
+        amount:      rawAmount,
+        balance:     balance,
+        type:        type,
+        raw:         trimmed,
+      });
+    }
+
+    return transactions;
+  }
+
+  /**
+   * Compute summary stats from a transaction array.
+   */
+  function stats(transactions) {
+    const credits  = transactions.filter(t => t.type === 'credit');
+    const debits   = transactions.filter(t => t.type === 'debit');
+    const totalIn  = credits.reduce((s, t) => s + t.amount, 0);
+    const totalOut = debits.reduce((s, t)  => s + t.amount, 0);
+    return { count: transactions.length, totalIn, totalOut, net: totalIn - totalOut };
+  }
+
+  /**
+   * Convert transactions to CSV string.
+   */
+  function toCSV(transactions) {
+    const header = ['Date', 'Description', 'Type', 'Amount', 'Balance'];
+    const rows = transactions.map(t => [
+      t.date,
+      `"${t.description.replace(/"/g, '""')}"`,
+      t.type,
+      t.amount.toFixed(2),
+      t.balance !== null ? t.balance.toFixed(2) : '',
+    ]);
+    return [header, ...rows].map(r => r.join(',')).join('\n');
+  }
+
+  return { parse, stats, toCSV };
+})();
