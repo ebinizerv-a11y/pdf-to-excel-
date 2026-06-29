@@ -1,234 +1,198 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Bank Statement Parser</title>
-  <link rel="stylesheet" href="src/style.css" />
-  <!-- Tabler Icons -->
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.10.0/dist/tabler-icons.min.css" />
-  <!-- PDF.js -->
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
-</head>
-<body>
-  <div class="layout">
-    <!-- Sidebar -->
-    <aside class="sidebar">
-      <div class="logo">
-        <i class="ti ti-file-spreadsheet"></i>
-        <span>StatementParser</span>
-      </div>
-      <nav class="nav">
-        <a href="#" class="nav-item active" data-section="parser">
-          <i class="ti ti-table"></i> Parser
-        </a>
-        <a href="#" class="nav-item" data-section="history">
-          <i class="ti ti-history"></i> History
-        </a>
-        <a href="#" class="nav-item" data-section="settings">
-          <i class="ti ti-settings"></i> Settings
-        </a>
-      </nav>
-    </aside>
-
-    <!-- Main content -->
-    <main class="main">
-      <!-- Parser Section -->
-      <section id="section-parser" class="section active">
-        <div class="page-header">
-          <h1>Bank Statement Parser</h1>
-          <p class="subtitle">Upload a PDF or text bank statement to extract and export transactions</p>
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="Privacy-first PDF and text bank statement parser with balance checks and Excel export." />
+    <meta name="color-scheme" content="light dark" />
+    <title>Statement Parser Pro</title>
+    <script type="module" src="/src/main.js"></script>
+  </head>
+  <body>
+    <a class="skip-link" href="#main">Skip to content</a>
+    <div class="app-shell">
+      <aside class="sidebar" aria-label="Application navigation">
+        <div class="brand">
+          <div class="brand-mark" aria-hidden="true">SP</div>
+          <div>
+            <strong>Statement Parser</strong>
+            <span>Professional edition</span>
+          </div>
         </div>
-
-        <!-- Upload Zone -->
-        <div class="card" id="upload-card">
-          <div class="upload-zone" id="drop-zone">
-            <input type="file" id="file-input" accept=".pdf,.txt,.csv" />
-            <div class="upload-icon"><i class="ti ti-cloud-upload"></i></div>
-            <div class="upload-label">Drop your bank statement here</div>
-            <div class="upload-hint">Supports PDF, TXT, CSV — drag & drop or click to browse</div>
-            <label for="file-input" class="btn btn-secondary">
-              <i class="ti ti-upload"></i> Choose file
-            </label>
-          </div>
-          <div id="file-status" class="file-status hidden"></div>
+        <nav>
+          <button class="nav-button active" data-view="workspace" type="button">Workspace</button>
+          <button class="nav-button" data-view="history" type="button">History</button>
+          <button class="nav-button" data-view="about" type="button">About & privacy</button>
+        </nav>
+        <div class="privacy-note">
+          <strong>Local processing</strong>
+          <span>Your statement is processed in this browser and is not uploaded.</span>
         </div>
+      </aside>
 
-        <!-- Parse Controls -->
-        <div class="card hidden" id="controls-card">
-          <div class="card-title">Parse settings</div>
-          <div class="parse-controls">
-            <div class="field-group">
-              <label for="date-format">Date format</label>
-              <select id="date-format">
-                <option value="DD/MM/YYYY">DD/MM/YYYY</option>
-                <option value="MM/DD/YYYY">MM/DD/YYYY</option>
-                <option value="YYYY-MM-DD">YYYY-MM-DD</option>
-                <option value="DD-MM-YYYY">DD-MM-YYYY</option>
-                <option value="DD MMM YYYY">DD MMM YYYY</option>
-              </select>
+      <main id="main" class="main-content">
+        <section id="view-workspace" class="view active" aria-labelledby="page-title">
+          <header class="page-header">
+            <div>
+              <p class="eyebrow">PDF → structured transactions</p>
+              <h1 id="page-title">Bank Statement Parser</h1>
+              <p>Extract transactions, review confidence, reconcile balances, and export a professional Excel workbook.</p>
             </div>
-            <div class="field-group">
-              <label for="currency">Currency</label>
-              <select id="currency">
-                <option value="₹">₹ INR</option>
-                <option value="$">$ USD</option>
-                <option value="£">£ GBP</option>
-                <option value="€">€ EUR</option>
-                <option value="">None</option>
-              </select>
-            </div>
-            <div class="field-group">
-              <label for="separator">Separator</label>
-              <select id="separator">
-                <option value="auto">Auto-detect</option>
-                <option value="space">Whitespace</option>
-                <option value="tab">Tab</option>
-                <option value="comma">Comma</option>
-                <option value="pipe">Pipe (|)</option>
-              </select>
-            </div>
-            <div class="field-group">
-              <label for="min-cols">Min columns</label>
-              <select id="min-cols">
-                <option value="2">2</option>
-                <option value="3" selected>3</option>
-                <option value="4">4</option>
-              </select>
-            </div>
-            <button class="btn btn-primary" id="parse-btn" onclick="parseTransactions()">
-              <i class="ti ti-bolt"></i> Parse transactions
-            </button>
-          </div>
+            <button id="theme-toggle" class="icon-button" type="button" aria-label="Toggle dark mode">◐</button>
+          </header>
 
-          <!-- Tabs -->
-          <div class="tabs">
-            <button class="tab active" onclick="switchTab('parsed')">
-              <i class="ti ti-table"></i> Parsed transactions
-            </button>
-            <button class="tab" onclick="switchTab('raw')">
-              <i class="ti ti-file-text"></i> Raw text
-            </button>
-          </div>
+          <section class="panel upload-panel" aria-labelledby="upload-title">
+            <div id="drop-zone" class="drop-zone" tabindex="0" role="button" aria-describedby="upload-help">
+              <input id="file-input" type="file" accept=".pdf,.txt,.csv,text/plain,text/csv,application/pdf" hidden />
+              <div class="upload-symbol" aria-hidden="true">⇧</div>
+              <h2 id="upload-title">Choose or drop a statement</h2>
+              <p id="upload-help">PDF, TXT, or CSV · maximum 50 MB · text-based PDFs work best</p>
+              <button id="choose-file" class="button primary" type="button">Choose file</button>
+              <button id="load-sample" class="button ghost" type="button">Load sample</button>
+            </div>
+            <div id="file-status" class="status hidden" role="status" aria-live="polite"></div>
+          </section>
 
-          <!-- Parsed Table -->
-          <div id="tab-parsed">
-            <div id="results-section" class="hidden">
-              <div class="stats-row" id="stats-row"></div>
-              <div class="filter-bar">
-                <div class="search-wrap">
-                  <i class="ti ti-search search-icon"></i>
-                  <input type="text" id="search-input" placeholder="Search description or date..." oninput="renderTable()" />
-                </div>
-                <select id="type-filter" onchange="renderTable()">
-                  <option value="all">All types</option>
-                  <option value="credit">Credits only</option>
-                  <option value="debit">Debits only</option>
-                </select>
-                <button class="btn btn-secondary" onclick="exportCSV()">
-                  <i class="ti ti-download"></i> Export CSV
-                </button>
-                <button class="btn btn-secondary" onclick="exportXLSX()">
-                  <i class="ti ti-file-spreadsheet"></i> Export XLSX
-                </button>
-                <button class="btn btn-secondary" onclick="copyTable()">
-                  <i class="ti ti-copy"></i> Copy
-                </button>
+          <section id="controls-panel" class="panel hidden" aria-labelledby="settings-title">
+            <div class="panel-heading">
+              <div>
+                <p class="eyebrow">Parsing controls</p>
+                <h2 id="settings-title">Statement settings</h2>
               </div>
-              <div class="table-wrap">
+              <button id="parse-button" class="button primary" type="button">Parse transactions</button>
+            </div>
+            <div class="control-grid">
+              <label>
+                Date interpretation
+                <select id="date-format">
+                  <option value="auto">Auto · day first</option>
+                  <option value="DD/MM/YYYY">DD/MM/YYYY</option>
+                  <option value="MM/DD/YYYY">MM/DD/YYYY</option>
+                  <option value="YYYY-MM-DD">YYYY-MM-DD</option>
+                  <option value="DD-MM-YYYY">DD-MM-YYYY</option>
+                </select>
+              </label>
+              <label>
+                Currency
+                <select id="currency">
+                  <option value="INR">INR · ₹</option>
+                  <option value="USD">USD · $</option>
+                  <option value="GBP">GBP · £</option>
+                  <option value="EUR">EUR · €</option>
+                </select>
+              </label>
+              <label>
+                Minimum confidence
+                <select id="confidence">
+                  <option value="0.35">Balanced</option>
+                  <option value="0.55">Strict</option>
+                  <option value="0.2">Lenient</option>
+                </select>
+              </label>
+              <label>
+                Decimal separator
+                <select id="decimal-separator">
+                  <option value="auto">Auto</option>
+                  <option value=".">Dot</option>
+                  <option value=",">Comma</option>
+                </select>
+              </label>
+            </div>
+          </section>
+
+          <section id="results" class="hidden" aria-labelledby="results-title">
+            <div class="metrics" id="metrics"></div>
+
+            <section class="panel">
+              <div class="panel-heading results-heading">
+                <div>
+                  <p class="eyebrow">Review before export</p>
+                  <h2 id="results-title">Parsed transactions</h2>
+                  <p id="result-summary" class="muted"></p>
+                </div>
+                <div class="button-group">
+                  <button id="export-csv" class="button secondary" type="button">Export CSV</button>
+                  <button id="export-xlsx" class="button primary" type="button">Export Excel</button>
+                </div>
+              </div>
+
+              <div class="toolbar">
+                <label class="search-field">
+                  <span class="sr-only">Search transactions</span>
+                  <input id="search" type="search" placeholder="Search date, description, reference…" />
+                </label>
+                <label>
+                  <span class="sr-only">Filter by transaction type</span>
+                  <select id="type-filter">
+                    <option value="all">All types</option>
+                    <option value="credit">Credits</option>
+                    <option value="debit">Debits</option>
+                    <option value="unknown">Needs review</option>
+                  </select>
+                </label>
+              </div>
+
+              <div class="table-wrap" tabindex="0">
                 <table>
                   <thead>
                     <tr>
-                      <th style="width:120px" onclick="sortBy('date')"># Date <i class="ti ti-arrows-sort"></i></th>
-                      <th onclick="sortBy('description')">Description <i class="ti ti-arrows-sort"></i></th>
-                      <th style="width:80px" onclick="sortBy('type')">Type</th>
-                      <th style="width:120px" onclick="sortBy('amount')">Amount <i class="ti ti-arrows-sort"></i></th>
-                      <th style="width:120px" onclick="sortBy('balance')">Balance <i class="ti ti-arrows-sort"></i></th>
+                      <th>Date</th>
+                      <th>Description</th>
+                      <th>Type</th>
+                      <th class="number">Debit</th>
+                      <th class="number">Credit</th>
+                      <th class="number">Balance</th>
+                      <th class="number">Confidence</th>
                     </tr>
                   </thead>
-                  <tbody id="txn-body"></tbody>
+                  <tbody id="transaction-body"></tbody>
                 </table>
               </div>
-              <div class="row-count" id="row-count"></div>
-            </div>
-            <div id="empty-state" class="empty-state">
-              <i class="ti ti-table-off"></i>
-              <p>Press "Parse transactions" to extract data from your file</p>
-            </div>
-          </div>
+            </section>
 
-          <!-- Raw text -->
-          <div id="tab-raw" class="hidden">
-            <div class="raw-text" id="raw-display">No text extracted yet.</div>
-          </div>
-        </div>
-      </section>
+            <div class="two-column">
+              <section class="panel" aria-labelledby="validation-title">
+                <div class="panel-heading compact">
+                  <div>
+                    <p class="eyebrow">Controls</p>
+                    <h2 id="validation-title">Validation report</h2>
+                  </div>
+                </div>
+                <div id="validation-list" class="validation-list"></div>
+              </section>
 
-      <!-- History Section -->
-      <section id="section-history" class="section">
-        <div class="page-header">
-          <h1>Parse history</h1>
-          <p class="subtitle">Previously parsed files (stored in your browser)</p>
-        </div>
-        <div class="card">
-          <div id="history-list" class="history-list">
-            <div class="empty-state">
-              <i class="ti ti-history-off"></i>
-              <p>No parse history yet. Upload a file to get started.</p>
+              <section class="panel" aria-labelledby="raw-title">
+                <div class="panel-heading compact">
+                  <div>
+                    <p class="eyebrow">Audit trail</p>
+                    <h2 id="raw-title">Extracted text</h2>
+                  </div>
+                  <button id="copy-raw" class="button ghost" type="button">Copy</button>
+                </div>
+                <pre id="raw-text" class="raw-text"></pre>
+              </section>
             </div>
-          </div>
-        </div>
-      </section>
+          </section>
+        </section>
 
-      <!-- Settings Section -->
-      <section id="section-settings" class="section">
-        <div class="page-header">
-          <h1>Settings</h1>
-          <p class="subtitle">Configure default parse options</p>
-        </div>
-        <div class="card" style="max-width: 480px;">
-          <div class="card-title">Default parse options</div>
-          <div class="settings-form">
-            <div class="field-group">
-              <label for="s-date-format">Default date format</label>
-              <select id="s-date-format">
-                <option value="DD/MM/YYYY">DD/MM/YYYY</option>
-                <option value="MM/DD/YYYY">MM/DD/YYYY</option>
-                <option value="YYYY-MM-DD">YYYY-MM-DD</option>
-                <option value="DD-MM-YYYY">DD-MM-YYYY</option>
-                <option value="DD MMM YYYY">DD MMM YYYY</option>
-              </select>
-            </div>
-            <div class="field-group">
-              <label for="s-currency">Default currency</label>
-              <select id="s-currency">
-                <option value="₹">₹ INR</option>
-                <option value="$">$ USD</option>
-                <option value="£">£ GBP</option>
-                <option value="€">€ EUR</option>
-                <option value="">None</option>
-              </select>
-            </div>
-            <div class="field-group">
-              <label for="s-theme">Theme</label>
-              <select id="s-theme" onchange="applyTheme(this.value)">
-                <option value="light">Light</option>
-                <option value="dark">Dark</option>
-                <option value="system">System</option>
-              </select>
-            </div>
-            <button class="btn btn-primary" onclick="saveSettings()">
-              <i class="ti ti-device-floppy"></i> Save settings
-            </button>
-          </div>
-        </div>
-      </section>
-    </main>
-  </div>
+        <section id="view-history" class="view" aria-labelledby="history-title">
+          <header class="page-header"><div><p class="eyebrow">Browser metadata only</p><h1 id="history-title">Recent files</h1><p>Only file name, size, date, and parsed row count are saved. Statement contents are not stored.</p></div></header>
+          <section class="panel"><div id="history-list" class="history-list"></div><button id="clear-history" class="button danger" type="button">Clear history</button></section>
+        </section>
 
-  <div id="toast" class="toast hidden"></div>
-
-  <script src="src/parser.js"></script>
-  <script src="src/app.js"></script>
-</body>
+        <section id="view-about" class="view" aria-labelledby="about-title">
+          <header class="page-header"><div><p class="eyebrow">Trust by design</p><h1 id="about-title">About & privacy</h1></div></header>
+          <section class="panel prose">
+            <h2>What this tool does</h2>
+            <p>It extracts selectable text from PDFs, reconstructs likely rows and columns, parses transaction fields, checks balance movement, and creates CSV or Excel output.</p>
+            <h2>What it does not do</h2>
+            <p>It does not upload documents, connect to your bank, or guarantee perfect extraction. Scanned PDFs need OCR, and every export should be reviewed before accounting, audit, tax, or legal use.</p>
+            <h2>Security choices</h2>
+            <p>User-derived text is rendered through safe DOM APIs, spreadsheet formula prefixes are neutralised, dependencies are pinned, and statement data is held only in memory.</p>
+          </section>
+        </section>
+      </main>
+    </div>
+    <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+  </body>
 </html>

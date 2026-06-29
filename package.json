@@ -1,0 +1,24 @@
+{
+  "name": "bank-statement-parser-pro",
+  "version": "2.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Privacy-first bank statement PDF/text parser with reconciliation and Excel export.",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "test": "node --test",
+    "check": "node --check src/main.js && node --check src/core/parser.js && node --check src/pdf/extractPdf.js && node --test"
+  },
+  "engines": {
+    "node": ">=20.19"
+  },
+  "dependencies": {
+    "pdfjs-dist": "6.0.227",
+    "fflate": "0.8.3"
+  },
+  "devDependencies": {
+    "vite": "8.1.0"
+  }
+}

@@ -1,122 +1,111 @@
-# Bank Statement Parser
+# Bank Statement Parser Pro
 
-A clean, browser-based tool to extract and export transactions from PDF or text bank statements — no server, no dependencies to install, works fully offline after the first load.
+A privacy-first browser application that converts text-based bank statement PDFs, TXT files, and CSV exports into structured transactions and a review-ready Excel workbook.
 
-![Bank Statement Parser](https://img.shields.io/badge/works%20offline-yes-brightgreen) ![no server required](https://img.shields.io/badge/server-not%20required-blue)
+## Why this version exists
 
----
+The original repository had a broken file layout: `index.html` referenced files under `src/`, but those files were not committed in that location. The only root JavaScript file was the UI controller, not the parser it claimed to be. This project replaces that structure with a complete, testable application.
 
-## Features
+## Main capabilities
 
-- **PDF support** — extracts text from text-based PDFs using PDF.js (loaded from CDN)
-- **TXT / CSV support** — paste or upload plain text exports from your bank
-- **Configurable parsing** — set date format, currency symbol, column separator, minimum columns
-- **Smart transaction detection** — heuristically detects credits vs debits from keywords and line structure
-- **Summary stats** — total credits, debits, net balance
-- **Search & filter** — full-text search and credit/debit filter
-- **Sortable columns** — click any header to sort
-- **Export** — download CSV or XLSX, or copy as tab-separated text
-- **Dark mode** — automatic (follows system) or manual
-- **Settings & history** — preferences and parse history stored in localStorage
+- Local PDF extraction with PDF.js; statement files are not uploaded.
+- Coordinate-aware PDF line reconstruction with tab separators for likely columns.
+- Indian and international money formats, including `1,23,456.78`, `1,234.56`, `1.234,56`, `CR`, `DR`, signs, and parentheses.
+- Automatic date parsing for common statement formats.
+- Multiline narration handling.
+- Debit/credit classification using explicit markers, column headers, narration keywords, opening balance, and balance movement.
+- Ascending and descending statement-order detection.
+- Balance reconciliation, duplicate detection, confidence scoring, and warnings.
+- CSV export protected against spreadsheet-formula injection.
+- Excel workbook with Transactions, Summary, Validation, and Raw Text sheets.
+- Local metadata-only history; statement content is not persisted.
+- Responsive, accessible UI with dark mode.
+- Automated tests and GitHub Actions CI.
 
----
+## Requirements
 
-## Getting started
+- Node.js 20.19 or newer; Node.js 22 is recommended.
+- A modern Chromium, Firefox, or Safari browser.
 
-### Option 1 — Open directly in browser (simplest)
-
-```bash
-git clone https://github.com/YOUR_USERNAME/bank-statement-parser.git
-cd bank-statement-parser
-open index.html        # macOS
-# or
-xdg-open index.html   # Linux
-# or just double-click index.html in your file explorer
-```
-
-### Option 2 — Serve locally (recommended for PDFs)
-
-Some browsers block PDF.js when running from `file://`. Use a local server:
+## Run locally
 
 ```bash
-# Python 3
-cd bank-statement-parser
-python3 -m http.server 8080
-
-# Then open:
-# http://localhost:8080
+npm install
+npm run dev
 ```
 
-Or with Node.js:
+Open the local URL printed by Vite.
+
+## Verify the project
 
 ```bash
-npx serve .
-# opens on http://localhost:3000
+npm test
+npm run build
 ```
 
-Or with VS Code — install the **Live Server** extension, right-click `index.html` → "Open with Live Server".
+The core test suite uses Node's built-in test runner and covers money parsing, dates, multiline narrations, ascending/descending balance inference, CSV security, and layout reconstruction.
 
----
+## Production build
+
+```bash
+npm run build
+npm run preview
+```
+
+The generated site is in `dist/`. The Vite `base` is set to `./`, so the build can also be hosted from a subdirectory or GitHub Pages.
 
 ## Project structure
 
-```
-bank-statement-parser/
-├── index.html          # Main HTML — layout, upload zone, table, tabs
+```text
+bank-statement-parser-pro/
+├── .github/workflows/ci.yml
+├── public/sample-statement.txt
 ├── src/
-│   ├── style.css       # All styles (light + dark theme, responsive)
-│   ├── parser.js       # Pure parsing logic (no DOM, easily testable)
-│   └── app.js          # UI controller — file handling, rendering, export
-└── README.md
+│   ├── core/
+│   │   ├── csv.js
+│   │   ├── dates.js
+│   │   ├── money.js
+│   │   ├── parser.js
+│   │   └── reconcile.js
+│   ├── export/exportExcel.js
+│   ├── pdf/extractPdf.js
+│   ├── main.js
+│   └── style.css
+├── tests/
+├── index.html
+├── package.json
+├── REVIEW.md
+└── vite.config.js
 ```
 
----
+## Important limitations
 
-## How parsing works
+PDF is a visual format, not a transaction-data format. Banks use different layouts and some PDFs contain only scanned images. This application is designed to produce a strong first-pass extraction, not an unquestionable accounting record.
 
-1. Text is extracted line by line from the uploaded file
-2. Each line is scanned for a date matching your selected format
-3. Monetary values are extracted using a regex tuned to your currency symbol
-4. The last number on a line is treated as the balance; the second-last as the amount
-5. Credit/debit type is inferred from keywords: `CR`, `credit`, `DR`, `debit`, `+`, `-`
+- Scanned/image PDFs require OCR and are currently rejected with a clear message.
+- Password-protected PDFs must be unlocked first.
+- Complex multi-table layouts can require a bank-specific profile.
+- Every result should be reviewed before accounting, tax, audit, lending, or legal use.
 
-### Tips for best results
+## Highest-value next upgrades
 
-| Situation | Fix |
-|---|---|
-| No transactions found | Switch to the **Raw text** tab and check what was extracted. Adjust date format or min columns. |
-| Scanned PDF (image-based) | The parser cannot read image PDFs. Export a text-based PDF from your bank's portal instead. |
-| Wrong credit/debit labels | Your bank may use non-standard keywords. The type column is editable in the exported CSV. |
-| Date not detected | Make sure the date format dropdown matches your bank's format. |
+1. Add opt-in OCR using a local Tesseract worker for scanned statements.
+2. Add bank-specific profiles based on column coordinates and statement headers.
+3. Add an editable review grid so users can correct type, amount, or balance before export.
+4. Add encrypted local session recovery with an explicit user opt-in.
+5. Add anonymised fixtures for major Indian banks and regression tests for each layout.
+6. Add a PWA service worker after dependency files are self-hosted and cache-safe.
 
----
+## Privacy and security
 
-## Supported date formats
+- Statement contents remain in browser memory.
+- Only file metadata is stored in `localStorage` for history.
+- User-provided text is rendered with DOM `textContent`, not unsafe HTML.
+- CSV and Excel text beginning with `=`, `+`, `-`, or `@` is neutralised.
+- Dependencies are pinned in `package.json`.
 
-| Format | Example |
-|---|---|
-| DD/MM/YYYY | 25/06/2025 |
-| MM/DD/YYYY | 06/25/2025 |
-| YYYY-MM-DD | 2025-06-25 |
-| DD-MM-YYYY | 25-06-2025 |
-| DD MMM YYYY | 25 Jun 2025 |
-
----
-
-## Export formats
-
-- **CSV** — compatible with Excel, Google Sheets, LibreOffice
-- **XLSX** — native Excel format (uses SheetJS, loaded on demand)
-- **Copy** — tab-separated text, paste directly into any spreadsheet
-
----
-
-## Browser compatibility
-
-Works in all modern browsers: Chrome, Firefox, Safari, Edge. PDF extraction requires an internet connection on first load to fetch PDF.js from CDN.
-
----
+See [SECURITY.md](SECURITY.md) for reporting security issues.
 
 ## License
 
-MIT — free to use, modify, and distribute.
+MIT.
